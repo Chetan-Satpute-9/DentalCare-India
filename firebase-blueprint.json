@@ -1,0 +1,87 @@
+{
+  "entities": {
+    "Patient": {
+      "title": "Patient",
+      "description": "Patient record containing personal and clinical history.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Auto-generated patient ID" },
+        "name": { "type": "string", "description": "Full name of the patient" },
+        "age": { "type": "number", "description": "Age of the patient" },
+        "gender": { "type": "string", "enum": ["Male", "Female", "Other"] },
+        "mobile": { "type": "string", "description": "Mobile number for contact and reminders" },
+        "address": { "type": "string" },
+        "occupation": { "type": "string" },
+        "chiefComplaint": { "type": "string" },
+        "medicalHistory": { "type": "array", "items": { "type": "string" } },
+        "dentalHistory": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "RCT, Extraction, Ortho, etc." },
+        "status": { "type": "string", "enum": ["Urgent", "Ongoing", "Completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "mobile", "status"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Appointment record for scheduling and reminders.",
+      "type": "object",
+      "properties": {
+        "patientId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "treatmentType": { "type": "string" },
+        "status": { "type": "string", "enum": ["Scheduled", "Completed", "Cancelled", "No-Show"] },
+        "reminderSent": { "type": "boolean" },
+        "notes": { "type": "string" }
+      },
+      "required": ["patientId", "date", "status"]
+    },
+    "TreatmentPlan": {
+      "title": "Treatment Plan",
+      "description": "Clinical treatment plan per tooth.",
+      "type": "object",
+      "properties": {
+        "patientId": { "type": "string" },
+        "toothNumber": { "type": "number", "description": "FDI numbering system" },
+        "treatment": { "type": "string", "enum": ["RCT", "Extraction", "Filling", "Crown", "Braces", "Cleaning"] },
+        "status": { "type": "string", "enum": ["Planned", "In-Progress", "Completed"] },
+        "cost": { "type": "number" },
+        "notes": { "type": "string" }
+      },
+      "required": ["patientId", "toothNumber", "treatment"]
+    },
+    "Billing": {
+      "title": "Billing",
+      "description": "Financial records for treatments and payments.",
+      "type": "object",
+      "properties": {
+        "patientId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "totalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "UPI", "Card"] },
+        "status": { "type": "string", "enum": ["Paid", "Partial", "Pending"] },
+        "date": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientId", "totalAmount", "paidAmount", "status"]
+    }
+  },
+  "firestore": {
+    "/patients": {
+      "schema": "Patient",
+      "description": "Collection of all patients."
+    },
+    "/appointments": {
+      "schema": "Appointment",
+      "description": "Collection of all appointments."
+    },
+    "/treatmentPlans": {
+      "schema": "TreatmentPlan",
+      "description": "Clinical treatment plans."
+    },
+    "/billing": {
+      "schema": "Billing",
+      "description": "Financial records."
+    }
+  }
+}

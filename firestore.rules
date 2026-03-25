@@ -1,0 +1,122 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: patients
+    // Fields: name, age, gender, mobile, address, occupation, chiefComplaint, medicalHistory, dentalHistory, tags, status, createdAt
+    //
+    // Collection: appointments
+    // Fields: patientId, patientName, date, treatmentType, status, reminderSent, notes
+    //
+    // Collection: treatmentPlans
+    // Fields: patientId, toothNumber, treatment, status, cost, notes
+    //
+    // Collection: billing
+    // Fields: patientId, patientName, totalAmount, paidAmount, paymentMethod, status, date
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        (request.auth.token.email == "chetansatputecool@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidMobile(mobile) {
+      return mobile is string && mobile.size() >= 10 && mobile.size() <= 15;
+    }
+
+    // Domain Validators
+    function isValidPatient(data) {
+      return hasRequiredFields(['name', 'mobile', 'status']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             isValidMobile(data.mobile) &&
+             data.status in ['Urgent', 'Ongoing', 'Completed'];
+    }
+
+    function isValidAppointment(data) {
+      return hasRequiredFields(['patientId', 'date', 'status']) &&
+             data.patientId is string &&
+             data.date is string && // ISO string
+             data.status in ['Scheduled', 'Completed', 'Cancelled', 'No-Show'];
+    }
+
+    function isValidTreatmentPlan(data) {
+      return hasRequiredFields(['patientId', 'toothNumber', 'treatment']) &&
+             data.patientId is string &&
+             data.toothNumber is number && data.toothNumber >= 11 && data.toothNumber <= 48 &&
+             data.treatment in ['RCT', 'Extraction', 'Filling', 'Crown', 'Braces', 'Cleaning'];
+    }
+
+    function isValidBilling(data) {
+      return hasRequiredFields(['patientId', 'totalAmount', 'paidAmount', 'status']) &&
+             data.patientId is string &&
+             data.totalAmount is number && data.totalAmount >= 0 &&
+             data.paidAmount is number && data.paidAmount >= 0 &&
+             data.status in ['Paid', 'Partial', 'Pending'];
+    }
+
+    // Rules
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && (isOwner(userId) || isAdmin());
+      allow update: if isOwner(userId) || isAdmin();
+    }
+
+    match /patients/{patientId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidPatient(request.resource.data);
+      allow update: if isAuthenticated() && isValidPatient(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /appointments/{appointmentId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidAppointment(request.resource.data);
+      allow update: if isAuthenticated() && isValidAppointment(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /treatmentPlans/{planId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidTreatmentPlan(request.resource.data);
+      allow update: if isAuthenticated() && isValidTreatmentPlan(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /billing/{billId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidBilling(request.resource.data);
+      allow update: if isAuthenticated() && isValidBilling(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Default deny
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

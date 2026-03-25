@@ -1,0 +1,5 @@
+{
+  "name": "DentaCare India",
+  "description": "Comprehensive Patient Management System for Indian Dental Clinics with AI Diagnosis, Smart Appointments, and Billing.",
+  "requestFramePermissions": ["camera", "microphone"]
+}
